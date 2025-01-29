@@ -1,0 +1,105 @@
+version: '3.8'
+services:
+  app:
+    build:
+      context: ./
+      dockerfile: docker/php/Dev.DockerFile
+    container_name: ${CONTAINER_PREFIX}_app
+    volumes:
+      - ./:/var/www
+      - ./docker/php/conf.d/xdebug.ini:/usr/local/etc/php/conf.d/xdebug.ini
+      - ./docker/php/conf.d/extend-php.ini:/usr/local/etc/php/conf.d/extend-php.ini
+      - ./storage/logs/xdebug/:/var/log/xdebug/
+    working_dir: /var/www
+    depends_on:
+      - db
+      - redis
+    networks:
+      - db-network
+      - webserver-network
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+  db:
+    image: postgis/postgis:17-3.5-alpine
+    container_name: ${CONTAINER_PREFIX}_db
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    environment:
+      POSTGRES_DB: ${DB_DATABASE}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./storage/docker/db:/var/lib/postgresql/data
+    networks:
+      - db-network
+  webserver:
+    image: nginx:1.27.3-alpine
+    container_name: ${CONTAINER_PREFIX}_webserver
+    volumes:
+      - ./:/var/www
+      - ./docker/nginx/local/:/etc/nginx/conf.d/
+      - ./storage/logs/nginx/:/var/log/nginx/
+    ports:
+      - ${APP_PORT:-80}:80
+      - ${APP_SSL_PORT:-443}:443
+    depends_on:
+      - app
+    networks:
+      - webserver-network
+  redis:
+    image: redis:alpine
+    container_name: ${CONTAINER_PREFIX}_redis
+    volumes:
+      - ./storage/docker/redis:/data
+    ports:
+      - ${REDIS_PORT:-6379}:6379
+    command: redis-server --appendonly yes --requirepass "${REDIS_PASSWORD}"
+    networks:
+      - webserver-network
+  supervisor:
+    build:
+      dockerfile: docker/supervisor/DockerFile
+    container_name: ${CONTAINER_PREFIX}_supervisor
+    volumes:
+      - ./:/var/www
+      - ./docker/supervisor/supervisord.conf:/etc/supervisor/supervisord.conf
+      - ./storage/logs/supervisor:/etc/supervisor/logs
+    depends_on:
+      - db
+      - app
+    networks:
+      - db-network
+      - webserver-network
+#  mailhog:
+#    image: mailhog/mailhog:latest
+#    container_name: ${CONTAINER_PREFIX}_mailhog
+#    ports:
+#      - ${FORWARD_MAILHOG_PORT:-1025}:1025
+#      - ${FORWARD_MAILHOG_DASHBOARD_PORT:-8025}:8025
+#    networks:
+#      - webserver-network
+#  imap_bridge:
+#    image: gessnerfl/fake-smtp-server
+#    container_name: ${CONTAINER_PREFIX}_imap_bridge
+#    environment:
+#      - SMTP_PORT=1025
+#    ports:
+#      - ${IMAP_PORT:-993}:993
+#    networks:
+#      - webserver-network
+#  greenmail:
+#    image: greenmail/standalone:latest
+#    container_name: ${CONTAINER_PREFIX}_greenmail
+#    environment:
+#      GREENMAIL_USERS: ${GREENMAIL_USERS}
+#    ports:
+#      - ${MAIL_PORT:-3025}:3025
+#      - ${IMAP_PORT:-3143}:3143
+#      - ${GREENMAIL_PORT:-8080}:8080
+#    networks:
+#      - webserver-network
+networks:
+  db-network:
+    driver: bridge
+  webserver-network:
+    driver: bridge
