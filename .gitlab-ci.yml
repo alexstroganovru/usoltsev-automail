@@ -1,6 +1,11 @@
 stages:
   - deploy
 
+variables:
+  SSH_PRIVATE_KEY: $SSH_PRIVATE_KEY
+  DEPLOY_SERVER: $DEPLOY_SERVER
+  DEPLOY_PATH: $DEPLOY_PATH
+
 before_script:
   - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
   - eval $(ssh-agent -s)
