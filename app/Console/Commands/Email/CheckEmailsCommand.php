@@ -7,11 +7,10 @@ namespace App\Console\Commands\Email;
 use App\Services\MailService;
 use Illuminate\Console\Command;
 use Throwable;
-use Webklex\IMAP\Facades\Client;
 
 final class CheckEmailsCommand extends Command
 {
-    protected $signature = 'mail:test:check';
+    protected $signature = 'mail:check';
 
     protected $description = 'Проверка новых писем';
 
@@ -26,15 +25,7 @@ final class CheckEmailsCommand extends Command
         $this->info('Начало проверки почты...');
 
         try {
-            $client = Client::account();
-            $client->connect();
-
-            $folder = $client->getFolder('INBOX');
-            $messages = $folder->messages()->unseen()->get();
-
-            foreach ($messages as $message) {
-                dump($message);
-            }
+            $this->mailService->checkNewEmailList();
 
             $this->info('Проверка завершена успешно');
 

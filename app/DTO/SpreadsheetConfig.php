@@ -36,7 +36,7 @@ final readonly class SpreadsheetConfig
     {
         return new self(
             columns: array_map(static fn (array $column) => new SpreadsheetColumn(
-                column: Arr::get($column, 'row'),
+                column: Arr::get($column, 'column'),
                 header: Arr::get($column, 'header'),
                 coefficient: Arr::get($column, 'coefficient'),
             ), Arr::get($data, 'columns', [])),
