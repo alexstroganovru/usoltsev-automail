@@ -12,20 +12,14 @@ final class SendEmailTestCommand extends Command
 {
     protected $signature = 'mail:test:send';
 
-    protected $description = 'Отправка нового письма с прайс-листом';
-
-    public function __construct(
-        private readonly MailService $mailService
-    ) {
-        parent::__construct();
-    }
+    protected $description = 'Отправка нового тест письма с прайс-листом';
 
     public function handle(): int
     {
         $this->info('Отправка почты...');
 
         try {
-            MailService::sendEmail('roma@onedrive.ru', storage_path('app/priceList.small.xlsx'));
+            MailService::sendEmail('sano45russia@gmail.com', storage_path('app/priceList.small.xlsx'));
 
             $this->info('Отправка завершена успешно');
 

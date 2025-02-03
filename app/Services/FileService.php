@@ -36,9 +36,7 @@ final readonly class FileService
     {
         $extension = pathinfo($filePath, PATHINFO_EXTENSION);
 
-        $fileType = InputFileTypeEnum::fromExtension($extension);
-
-        return match ($fileType) {
+        return match (InputFileTypeEnum::fromExtension($extension)) {
             InputFileTypeEnum::ZIP => $this->processZip($filePath, $config),
 
             InputFileTypeEnum::XLSX => $this->processXlsx($filePath, $config),
